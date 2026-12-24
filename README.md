@@ -2,6 +2,26 @@
 
 Plasma 6 panel widget for monitoring and controlling fan channels via the [CoolerControl](https://gitlab.com/coolercontrol/coolercontrol) v5.1+ REST API.
 
+## Screenshots
+![Profile tab with Breeze Dark](docs/screenshots/1.png)
+*Profile tab with Breeze Dark*
+<details>
+
+<summary>More screenshots (Manual, Unmanaged, Settings...)</summary>
+
+![Manual](docs/screenshots/2.png)
+*Manual tab*
+
+![Unmanaged](docs/screenshots/3.png)
+*Unmanaged tab*
+
+![oxygen](docs/screenshots/4.png)
+*Profile tab with Oxygen Dark*
+
+![settings](docs/screenshots/5.png)
+*Plasmoid settings*
+</details>
+
 ## Features
 
 - **Panel display modes:** Switch between **Icon only**, **Fan RPM**, and **Fan Duty (%)** in horizontal or vertical panels, with per-channel duty and RPM in the widget tooltip.
@@ -18,6 +38,18 @@ Plasma 6 panel widget for monitoring and controlling fan channels via the [Coole
 - A CoolerControl Access Token (enable **Write Access** if you want to change profiles, set manual duty, or reset fans)
 
 ## Installation
+
+### From KDE Store and openDesktop.org
+We're on openDesktop!! Download it from [KDE Store](https://store.kde.org/p/2385243/) and install:
+```bash
+kpackagetool6 -t Plasma/Applet -i cooloid-1.0.0.plasmoid
+```
+**You can also download it from KDE's Get New Tool Tips menu when it's available there.**
+### From GitHub Releases
+Download `cooloid-1.0.0.plasmoid` from the [GitHub Releases](https://github.com/Findowry/Cooloid/releases) page and install:
+```bash
+kpackagetool6 -t Plasma/Applet -i cooloid-1.0.0.plasmoid
+```
 
 ### From Source
 
@@ -39,8 +71,7 @@ After adding **Cooloid** to your panel or desktop, open its settings:
 ## Security Notes
 
 - Cooloid is a pure QML Plasmoid with no compiled C++ plugin, no shell command execution, and no KWallet integration.
-- The Access Token is stored in plaintext inside Plasma's widget configuration file (`plasma-org.kde.plasma.desktop-appletsrc`). Avoid sharing that file in public dotfiles or unencrypted backups.
-- Remote `http://` connections outside `localhost`, `127.0.0.1`, or `[::1]` transmit the Access Token unencrypted; use `https://` for non-local daemons.
+- The Access Token is stored in plaintext inside Plasma's widget configuration file (`plasma-org.kde.plasma.desktop-appletsrc`).
 
 ## Development & License
 
