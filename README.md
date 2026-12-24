@@ -49,7 +49,8 @@ We're on openDesktop!! Download it from [KDE Store](https://store.kde.org/p/2385
 ```bash
 kpackagetool6 -t Plasma/Applet -i cooloid-1.0.0.plasmoid
 ```
-**You can also download it from KDE's Get New Tool Tips menu when it's available there.**
+**You can also download it from KDE's Get New Tool Tips menu:**
+![settings](docs/screenshots/get.png)
 ### From GitHub Releases
 Download `cooloid-1.0.0.plasmoid` from the [GitHub Releases](https://github.com/Findowry/Cooloid/releases) page and install:
 ```bash
