@@ -107,7 +107,7 @@ KCM.SimpleKCM {
             Layout.minimumWidth: 0
             visible: true
             type: Kirigami.MessageType.Warning
-            text: i18n("Warning: This token is stored in plaintext inside Plasma's widget config (plasma-org.kde.plasma.desktop-appletsrc). Avoid sharing that file in dotfiles or backups.")
+            text: i18n("Warning: This token is stored in plaintext inside Plasma's widget config (plasma-org.kde.plasma.desktop-appletsrc).")
         }
 
         Kirigami.InlineMessage {
