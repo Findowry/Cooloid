@@ -4,21 +4,26 @@ Plasma 6 panel widget for monitoring and controlling fan channels via the [Coole
 
 ## Screenshots
 ![Profile tab with Breeze Dark](docs/screenshots/1.png)
-*Profile tab with Breeze Dark*
-<details>
 
+*Profile tab with Breeze Dark*
+
+<details>
 <summary>More screenshots (Manual, Unmanaged, Settings...)</summary>
 
 ![Manual](docs/screenshots/2.png)
+
 *Manual tab*
 
 ![Unmanaged](docs/screenshots/3.png)
+
 *Unmanaged tab*
 
 ![oxygen](docs/screenshots/4.png)
+
 *Profile tab with Oxygen Dark*
 
 ![settings](docs/screenshots/5.png)
+
 *Plasmoid settings*
 </details>
 
@@ -34,7 +39,7 @@ Plasma 6 panel widget for monitoring and controlling fan channels via the [Coole
 ## Requirements
 
 - KDE Plasma 6.0 or newer (`X-Plasma-API-Minimum-Version: 6.0`)
-- Running `coolercontrold` exposing the CoolerControl v5.1+ REST API (default: `http://localhost:11987`)
+- Running `coolercontrold` exposing the CoolerControl v5.1+ REST API (default: `http://localhost:11987`) or reachable through network
 - A CoolerControl Access Token (enable **Write Access** if you want to change profiles, set manual duty, or reset fans)
 
 ## Installation
