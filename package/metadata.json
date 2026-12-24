@@ -3,7 +3,7 @@
     "KPlugin": {
         "Authors": [
             {
-                "Name": "CCQt Upon Contributors"
+                "Name": "Findowry"
             }
         ],
         "Category": "System Information",
@@ -11,12 +11,12 @@
         "Description[tr]": "CoolerControl v5.1+ fan kanallarını Plasma 6 panelinden izleyin ve yönetin",
         "EnabledByDefault": true,
         "Icon": "speedometer",
-        "Id": "org.ccqtupon.fan.plasmoid",
+        "Id": "org.findowry.cooloid",
         "License": "MIT",
-        "Name": "CCQt Upon Fan Control",
-        "Name[tr]": "CCQt Upon Fan Kontrolü",
-        "Version": "0.1.1",
-        "Website": "https://github.com/Findowry/CCQtUpon"
+        "Name": "Cooloid",
+        "Name[tr]": "Cooloid",
+        "Version": "1.0.0",
+        "Website": "https://github.com/Findowry/Cooloid"
     },
     "X-Plasma-API-Minimum-Version": "6.0"
 }

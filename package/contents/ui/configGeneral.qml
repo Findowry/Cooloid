@@ -49,6 +49,26 @@ KCM.SimpleKCM {
             text: i18n("Create a token in CoolerControl: Access -> Access Tokens -> enable Write Access -> Create Token.")
         }
 
+        QQC2.Label {
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            font: Kirigami.Theme.smallFont
+            opacity: 0.75
+            text: i18n("Warning: This token is stored in plaintext inside Plasma's widget config (plasma-org.kde.plasma.desktop-appletsrc). Avoid sharing that file in dotfiles or backups.")
+        }
+
+        QQC2.Label {
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            font: Kirigami.Theme.smallFont
+            color: Kirigami.Theme.neutralTextColor
+            visible: {
+                const u = urlField.text.trim()
+                return /^http:\/\//i.test(u) && !/^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/i.test(u)
+            }
+            text: i18n("Warning: Remote http:// connections send your Access Token unencrypted. Prefer https://.")
+        }
+
         QQC2.SpinBox {
             id: pollSpin
             Kirigami.FormData.label: i18n("Poll interval (ms):")

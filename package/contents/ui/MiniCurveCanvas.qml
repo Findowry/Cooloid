@@ -103,8 +103,13 @@ Canvas {
             ctx.stroke()
             ctx.fillStyle = textCol
             ctx.textAlign = "center"
-            ctx.textBaseline = "bottom"
-            ctx.fillText(i18n("Fixed: %1%", fixedVal), padL + plotW * 0.5, fy - 3)
+            if (fy < padT + 14) {
+                ctx.textBaseline = "top"
+                ctx.fillText(i18n("Fixed: %1%", fixedVal), padL + plotW * 0.5, fy + 4)
+            } else {
+                ctx.textBaseline = "bottom"
+                ctx.fillText(i18n("Fixed: %1%", fixedVal), padL + plotW * 0.5, fy - 3)
+            }
             return
         }
 

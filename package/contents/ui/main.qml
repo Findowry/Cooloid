@@ -28,7 +28,8 @@ PlasmoidItem {
     property var dirtyManualByKey: ({})
     property var pendingByKey: ({})
 
-    property string connState: "disconnected" // no_token, connecting, connected, auth_error, offline, rate_limited
+    property string connState: "disconnected" // no_token, connecting, connected, auth_error, offline, rate_limited, invalid_url
+    property int authErrorCode: 401
     property string errorBannerText: ""
     property int errorBannerType: Kirigami.MessageType.Error
     property string writeNoticeText: ""
@@ -69,7 +70,7 @@ PlasmoidItem {
     Component.onCompleted: restartConnection()
 
     Plasmoid.status: {
-        if (connState === "auth_error" || connState === "offline") {
+        if (connState === "auth_error" || connState === "offline" || connState === "invalid_url") {
             return PlasmaCore.Types.ActiveStatus
         }
         return PlasmaCore.Types.PassiveStatus
@@ -77,18 +78,24 @@ PlasmoidItem {
 
     toolTipMainText: {
         if (connState === "connected") {
-            return i18n("CCQt Upon — Connected")
+            return i18n("Cooloid — Connected")
         }
         if (connState === "auth_error") {
-            return i18n("CCQt Upon — Authentication Required (401)")
+            return i18n("Cooloid — Authentication Required (%1)", root.authErrorCode)
         }
         if (connState === "no_token") {
-            return i18n("CCQt Upon — Token Not Configured")
+            return i18n("Cooloid — Token Not Configured")
         }
         if (connState === "offline") {
-            return i18n("CCQt Upon — Offline")
+            return i18n("Cooloid — Offline")
         }
-        return i18n("CCQt Upon")
+        if (connState === "rate_limited") {
+            return i18n("Cooloid — Rate Limited")
+        }
+        if (connState === "invalid_url") {
+            return i18n("Cooloid — Invalid URL")
+        }
+        return i18n("Cooloid")
     }
 
     toolTipSubText: {
@@ -124,7 +131,7 @@ PlasmoidItem {
         id: reconnectTimer
         interval: 2000
         repeat: true
-        running: root.connState === "offline" || root.connState === "auth_error"
+        running: root.connState === "offline"
         onTriggered: root.probeHandshake()
     }
 
@@ -204,14 +211,26 @@ PlasmoidItem {
         apiGen += 1
         statusInFlight = false
         handshakeInFlight = false
+        authFailedForToken = false
+        authErrorCode = 401
         rateLimitTimer.stop()
         clearWriteNotice()
+        cachedDevices = []
+        fanChannels = []
+        profilesList = []
+        overridesMap = ({})
+        statusByKey = ({})
+        tempsByDevice = ({})
+        settingsByDevice = ({})
+        draftProfileByKey = ({})
+        draftManualByKey = ({})
         pendingByKey = ({})
         dirtyProfileByKey = ({})
         dirtyManualByKey = ({})
+        telemetryTick += 1
 
         if (!daemonUrl.startsWith("http://") && !daemonUrl.startsWith("https://")) {
-            connState = "offline"
+            connState = "invalid_url"
             errorBannerType = Kirigami.MessageType.Error
             errorBannerText = i18n("Invalid daemon URL. Configure http:// or https://.")
             return
@@ -231,15 +250,26 @@ PlasmoidItem {
 
     function fetchHealthAndSync() {
         sendRequest("GET", "/health", null, true, function(status, text, xhr) {
-            if (status === 401) {
-                handleAuthFailure()
+            if (status === 401 || status === 403) {
+                handleAuthFailure(status)
                 return
             }
             if (status === 429) {
                 handleRateLimit(xhr)
                 return
             }
-            if (status === 0 || status >= 400) {
+            if (status !== 200) {
+                handleOffline()
+                return
+            }
+            let validJsonObj = false
+            try {
+                const obj = JSON.parse(text)
+                validJsonObj = !!(obj && typeof obj === "object" && !Array.isArray(obj))
+            } catch (e) {
+                validJsonObj = false
+            }
+            if (!validJsonObj) {
                 handleOffline()
                 return
             }
@@ -262,7 +292,9 @@ PlasmoidItem {
     }
 
     function fetchOverrides() {
-        sendRequest("GET", "/settings/overrides", null, true, function(status, text) {
+        sendRequest("GET", "/settings/overrides", null, true, function(status, text, xhr) {
+            if (status === 401 || status === 403) { handleAuthFailure(status); return }
+            if (status === 429) { handleRateLimit(xhr); return }
             if (status === 200) {
                 try {
                     const obj = JSON.parse(text)
@@ -280,7 +312,7 @@ PlasmoidItem {
 
     function fetchProfiles() {
         sendRequest("GET", "/profiles", null, true, function(status, text, xhr) {
-            if (status === 401) { handleAuthFailure(); return }
+            if (status === 401 || status === 403) { handleAuthFailure(status); return }
             if (status === 429) { handleRateLimit(xhr); return }
             if (status === 0) { handleOffline(); return }
             if (status === 200) {
@@ -297,7 +329,7 @@ PlasmoidItem {
 
     function fetchDevices() {
         sendRequest("GET", "/devices", null, true, function(status, text, xhr) {
-            if (status === 401) { handleAuthFailure(); return }
+            if (status === 401 || status === 403) { handleAuthFailure(status); return }
             if (status === 429) { handleRateLimit(xhr); return }
             if (status === 0) { handleOffline(); return }
             if (status === 200) {
@@ -321,7 +353,9 @@ PlasmoidItem {
 
     function fetchDeviceSettings(deviceUid) {
         const path = "/devices/" + encodeURIComponent(deviceUid) + "/settings"
-        sendRequest("GET", path, null, true, function(status, text) {
+        sendRequest("GET", path, null, true, function(status, text, xhr) {
+            if (status === 401 || status === 403) { handleAuthFailure(status); return }
+            if (status === 429) { handleRateLimit(xhr); return }
             if (status === 200) {
                 try {
                     const obj = JSON.parse(text)
@@ -344,7 +378,7 @@ PlasmoidItem {
         statusInFlight = true
         sendRequest("GET", "/status", null, true, function(status, text, xhr) {
             statusInFlight = false
-            if (status === 401) { handleAuthFailure(); return }
+            if (status === 401 || status === 403) { handleAuthFailure(status); return }
             if (status === 429) { handleRateLimit(xhr); return }
             if (status === 0 || status >= 400) { handleOffline(); return }
 
@@ -413,7 +447,9 @@ PlasmoidItem {
                         if (connState !== "auth_error") {
                             connState = "auth_error"
                             errorBannerType = Kirigami.MessageType.Error
-                            errorBannerText = i18n("Authentication failed (HTTP 401). Check your Access Token in widget settings.")
+                            errorBannerText = (authErrorCode === 403)
+                                ? i18n("Access denied (HTTP 403). Check your Access Token permissions in CoolerControl.")
+                                : i18n("Authentication failed (HTTP 401). Check your Access Token in widget settings.")
                         }
                         return
                     }
@@ -431,20 +467,37 @@ PlasmoidItem {
         })
     }
 
-    function handleAuthFailure() {
+    function handleAuthFailure(statusCode) {
+        apiGen += 1
+        statusInFlight = false
+        handshakeInFlight = false
+        pendingByKey = ({})
+        rateLimitTimer.stop()
+        authErrorCode = (statusCode === 403 ? 403 : 401)
         authFailedForToken = true
         connState = "auth_error"
         errorBannerType = Kirigami.MessageType.Error
-        errorBannerText = i18n("Authentication failed (HTTP 401). Check your Access Token in widget settings.")
+        errorBannerText = (authErrorCode === 403)
+            ? i18n("Access denied (HTTP 403). Check your Access Token permissions in CoolerControl.")
+            : i18n("Authentication failed (HTTP 401). Check your Access Token in widget settings.")
     }
 
     function handleOffline() {
+        apiGen += 1
+        statusInFlight = false
+        handshakeInFlight = false
+        pendingByKey = ({})
+        rateLimitTimer.stop()
         connState = "offline"
         errorBannerType = Kirigami.MessageType.Warning
         errorBannerText = i18n("coolercontrold is unreachable at %1. Retrying...", root.daemonUrl)
     }
 
     function handleRateLimit(xhr) {
+        apiGen += 1
+        statusInFlight = false
+        handshakeInFlight = false
+        pendingByKey = ({})
         let retrySec = 10
         if (xhr && xhr.getResponseHeader) {
             const raw = parseInt(xhr.getResponseHeader("Retry-After"), 10)
@@ -656,7 +709,7 @@ PlasmoidItem {
 
     function handleWriteResponse(key, devUid, status, text, xhr, successMsg) {
         setKeyPending(key, false)
-        if (status === 401) { handleAuthFailure(); return }
+        if (status === 401) { handleAuthFailure(401); return }
         if (status === 429) { handleRateLimit(xhr); return }
         if (status === 0) { handleOffline(); return }
 
@@ -878,7 +931,7 @@ PlasmoidItem {
 
                 Kirigami.Heading {
                     level: 4
-                    text: i18n("CCQt Upon")
+                    text: i18n("Cooloid")
                     Layout.fillWidth: true
                 }
 
@@ -900,6 +953,7 @@ PlasmoidItem {
                         if (root.connState === "connected") return i18n("Connected")
                         if (root.connState === "auth_error") return i18n("Auth Error")
                         if (root.connState === "no_token") return i18n("No Token")
+                        if (root.connState === "invalid_url") return i18n("Invalid URL")
                         if (root.connState === "offline") return i18n("Offline")
                         if (root.connState === "rate_limited") return i18n("Rate Limited")
                         return i18n("Connecting...")
@@ -1309,12 +1363,57 @@ PlasmoidItem {
                     }
 
                     // Reset All convenience button in Unmanaged tab when >1 fan
-                    PlasmaComponents3.Button {
+                    ColumnLayout {
+                        id: resetAllSection
                         Layout.fillWidth: true
                         visible: root.selectedModeTab === 2 && root.fanChannels.length > 1
-                        text: i18n("Reset All Fans to Hardware Default")
-                        enabled: root.connState === "connected"
-                        onClicked: root.resetAllFans()
+                        spacing: Kirigami.Units.smallSpacing
+
+                        property bool awaitingResetAllConfirm: false
+
+                        onVisibleChanged: {
+                            if (!visible) {
+                                awaitingResetAllConfirm = false
+                            }
+                        }
+
+                        Connections {
+                            target: root
+                            function onConnStateChanged() {
+                                if (root.connState !== "connected") {
+                                    resetAllSection.awaitingResetAllConfirm = false
+                                }
+                            }
+                        }
+
+                        PlasmaComponents3.Button {
+                            Layout.fillWidth: true
+                            text: resetAllSection.awaitingResetAllConfirm
+                                ? i18n("Confirm Reset All")
+                                : i18n("Reset All Fans to Hardware Default")
+                            enabled: root.connState === "connected"
+                            onClicked: {
+                                if (!resetAllSection.awaitingResetAllConfirm) {
+                                    resetAllSection.awaitingResetAllConfirm = true
+                                    return
+                                }
+                                resetAllSection.awaitingResetAllConfirm = false
+                                root.resetAllFans()
+                            }
+                        }
+
+                        Kirigami.InlineMessage {
+                            Layout.fillWidth: true
+                            visible: resetAllSection.awaitingResetAllConfirm
+                            type: Kirigami.MessageType.Warning
+                            text: i18n("This will reset all controllable fan channels to their hardware / BIOS default. Click Confirm Reset All to proceed.")
+                            actions: [
+                                Kirigami.Action {
+                                    text: i18n("Cancel")
+                                    onTriggered: resetAllSection.awaitingResetAllConfirm = false
+                                }
+                            ]
+                        }
                     }
                 }
             }
